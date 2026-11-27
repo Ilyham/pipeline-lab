@@ -33,6 +33,6 @@ jobs: # список задач
       - name: Build image #название шага
         run: | #указание что ниже идёт несколько строк одной команды
           # github.sha SHA (хэш) текущего коммита Git
-          docker build --build-arg APP_VERSION=${{ github.sha }} \ 
+          docker build --build-arg APP_VERSION=${{ github.sha }} \
             -t ghcr.io/Ilyham/pipeline-lab:${{ github.sha }} app
 
