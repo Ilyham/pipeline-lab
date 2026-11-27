@@ -31,4 +31,13 @@ jobs: # список задач
       - uses: actions/checkout@v4
 
       - name: Build image #название шага, github.sha SHA (хэш) текущего коммита Git
-        run: docker build --build-arg APP_VERSION=${{ github.sha }} -t ghcr.io/ilyham/pipeline-lab:${{ github.sha }} app
+        run: |
+          docker build --build-arg APP_VERSION=${{ github.sha }} \
+            -t ghcr.io/ilyham/pipeline-lab:${{ github.sha }} app
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0 # скачать Trivy  (сканер безопасности)
+        with:
+          image-ref: ghcr.io/ilyham/pipeline-lab:${{ github.sha }} # что проверить
+          severity: CRITICAL # показать только критические уязвимости
+          exit-code: "1" # если есть, то выдать ошибку
