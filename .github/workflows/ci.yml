@@ -23,3 +23,16 @@ jobs: # список задач
       - run: ruff check app #запуск линтера (поиск ошибок и нарушений стиля)
 
       - run: pytest app/tests -v #запуск всех тестов
+
+  docker:
+    needs: lint-test #запустить только после завершения lint-test
+    runs-on: ubuntu-latest #новая машина, не та что в lint-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image #название шага
+        run: | #указание что ниже идёт несколько строк одной команды
+              # github.sha SHA (хэш) текущего коммита Git
+          docker build --build-arg APP_VERSION=${{ github.sha }} \ 
+            -t ghcr.io/Ilyham/pipeline-lab:${{ github.sha }} app
+
