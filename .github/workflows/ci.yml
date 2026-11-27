@@ -1,0 +1,25 @@
+name: ci
+
+on: #когда запускать
+  push: #после пуша каждый раз
+    branches: [main] #только если пуш в ветку main
+
+permissions: #права
+  contents: read #только чтение
+
+jobs: # список задач
+  lint-test: #название задачи "можно как угодно" (должно быть уникальным внутри jobs)
+    runs-on: ubuntu-latest # на чем выполнять (новую виртуальную машину Ubuntu)
+    steps:
+      - uses: actions/checkout@v4 #скачать на эту машину репозиторий (=git clone)
+
+      - uses: actions/setup-python@v5 #установка питона конкретной версии
+        with:
+          python-version: "3.12"
+
+      # дальше выполнение команд в терминале
+      - run: pip install -r app/requirements-dev.txt #установка библиотек
+
+      - run: ruff check app #запуск линтера (поиск ошибок и нарушений стиля)
+
+      - run: pytest app/tests -v #запуск всех тестов
