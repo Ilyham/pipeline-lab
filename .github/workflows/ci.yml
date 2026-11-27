@@ -31,4 +31,4 @@ jobs: # список задач
       - uses: actions/checkout@v4
 
       - name: Build image #название шага, github.sha SHA (хэш) текущего коммита Git
-        run: docker build --build-arg APP_VERSION=${{ github.sha }} -t ghcr.io/Ilyham/pipeline-lab:${{ github.sha }} app
+        run: docker build --build-arg APP_VERSION=${{ github.sha }} -t ghcr.io/ilyham/pipeline-lab:${{ github.sha }} app
