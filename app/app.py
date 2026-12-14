@@ -14,4 +14,8 @@ def index():
 
 @app.get("/health")
 def health():
+    # Имитация ошибки
+    if os.getenv("SMOKE_FORCE_FAILURE") == "1":
+        return jsonify(status="error"), 500
+
     return jsonify(status="ok")
