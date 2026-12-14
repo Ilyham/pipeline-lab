@@ -31,6 +31,10 @@ jobs: # список задач
   docker:
     needs: lint-test
     runs-on: ubuntu-latest
+
+    outputs:
+      app_version: ${{ github.ref_type == 'tag' && steps.meta.outputs.version || github.sha }}
+
     steps:
       - uses: actions/checkout@v4
 
@@ -42,7 +46,7 @@ jobs: # список задач
           flavor: |
             latest=auto
           tags: |
-            type=sha
+            type=sha,format=long
             type=semver,pattern={{version}}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
@@ -81,3 +85,55 @@ jobs: # список задач
 
       - name: Push image
         run: docker push --all-tags ghcr.io/ilyham/pipeline-lab
+
+
+
+
+  smoke:
+    needs: docker
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: read
+
+    env:
+      IMAGE: ghcr.io/ilyham/pipeline-lab:sha-${{ github.sha }}
+      EXPECTED_VERSION: ${{ needs.docker.outputs.app_version }}
+
+    steps:
+      # Авторизация в GHCR
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Скачивание образа
+      - name: Pull image
+        run: docker pull "$IMAGE"
+
+      #  Запуск контейнера
+      - name: Run container
+        run: docker run -d --name smoke-app -p 8000:8000 "$IMAGE"
+
+      # Проверка работоспособности
+      - name: Check health
+        run: |
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --retry-delay 2 \
+            --retry-connrefused \
+            --max-time 5 \
+            http://localhost:8000/health
+
+      # Проверка версии приложения
+      - name: Check version
+        shell: bash
+        run: |
+          echo "Expected version: $EXPECTED_VERSION"
+          response=$(curl --fail --silent --show-error http://localhost:8000)
+          echo "$response"
+          test -n "$EXPECTED_VERSION"
+          echo "$response" | jq -r '.version' | grep -Fx -- "$EXPECTED_VERSION"
