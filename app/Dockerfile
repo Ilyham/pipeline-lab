@@ -1,11 +1,26 @@
 # ВНИМАНИЕ: базовый образ устарел специально — на занятии Trivy покажет,
 # чем это грозит, и мы починим его вместе с преподавателем (занятие 1, шаг 4).
+
 FROM python:3.13-slim
+
+# Обновление уязвимых системных пакетов
+RUN apt-get update \
+    && apt-get install -y --only-upgrade \
+        libc-bin \
+        libc6 \
+        libssl3t64 \
+        openssl \
+        openssl-provider-legacy \
+        libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+
+# Установка зависимостей и удаление ненужного pip
+RUN pip install --no-cache-dir -r requirements.txt \
+    && python -m pip uninstall -y pip
 
 COPY . .
 
