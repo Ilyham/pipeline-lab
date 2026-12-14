@@ -2,3 +2,15 @@
 # Обязательно пишите комментарий: почему уязвимость подавлена и когда пересмотреть.
 # Пример:
 # CVE-2024-12345 # пакет не используется в рантайме; пересмотреть после обновления base image
+
+
+# No vulnerabilities are explicitly ignored.
+# Уязвимости явно не исключаются из сканирования.
+
+# Previously detected fixable HIGH vulnerabilities were resolved
+# by upgrading Debian packages and removing unused pip.
+# Ранее обнаруженные HIGH-уязвимости с доступными исправлениями
+# устранены обновлением пакетов Debian и удалением ненужного pip.
+
+# Review after base image or dependency updates.
+# Пересматривать после обновления базового образа или зависимостей.
