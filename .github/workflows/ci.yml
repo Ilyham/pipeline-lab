@@ -17,6 +17,8 @@ jobs: # список задач
       - uses: actions/setup-python@v5 #установка питона конкретной версии
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements-dev.txt
 
       # дальше выполнение команд в терминале
       - run: pip install -r app/requirements-dev.txt #установка библиотек
@@ -26,22 +28,33 @@ jobs: # список задач
       - run: pytest app/tests -v #запуск всех тестов
 
   docker:
-    needs: lint-test #запустить только после завершения lint-test
-    runs-on: ubuntu-latest #новая машина, не та что в lint-test
+    needs: lint-test
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build image #название шага, github.sha SHA (хэш) текущего коммита Git
-        run: |
-          docker build --build-arg APP_VERSION=${{ github.sha }} \
-            -t ghcr.io/ilyham/pipeline-lab:${{ github.sha }} app
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          load: true
+          push: false
+          build-args: APP_VERSION=${{ github.sha }}
+          tags: |
+            ghcr.io/ilyham/pipeline-lab:${{ github.sha }}
+            ghcr.io/ilyham/pipeline-lab:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0 # скачать Trivy  (сканер безопасности)
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/ilyham/pipeline-lab:${{ github.sha }} # что проверить
-          severity: CRITICAL # показать только критические уязвимости
-          exit-code: "1" # если есть, то выдать ошибку
+          image-ref: ghcr.io/ilyham/pipeline-lab:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: "1"
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -51,11 +64,6 @@ jobs: # список задач
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push image
-        uses: docker/build-push-action@v6
-        with:
-          context: app
-          push: true
-          build-args: APP_VERSION=${{ github.sha }}
-          tags: |
-            ghcr.io/ilyham/pipeline-lab:${{ github.sha }}
-            ghcr.io/ilyham/pipeline-lab:latest
+        run: |
+          docker push ghcr.io/ilyham/pipeline-lab:${{ github.sha }}
+          docker push ghcr.io/ilyham/pipeline-lab:latest
